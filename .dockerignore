@@ -1,0 +1,14 @@
+# 不放進 image 的檔案
+.env
+*.pfx
+*.key
+*.pem
+upStock.db
+masterlink.db
+*.log
+*.csv
+__pycache__
+*.pyc
+.git
+.gitignore
+README.md

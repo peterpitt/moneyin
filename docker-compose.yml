@@ -1,0 +1,55 @@
+# ════════════════════════════════════════════
+# docker-compose.yml
+# 台股自動當沖系統
+#
+# 使用方式：
+#   docker-compose up -d          # 背景啟動（模擬模式）
+#   docker-compose logs -f        # 看即時 log
+#   docker-compose down           # 停止
+#
+# 切換真實下單：
+#   在 .env 設定 TRADE_SIMULATION=false
+#   docker-compose up -d
+# ════════════════════════════════════════════
+
+version: "3.9"
+
+services:
+  stock_trader:
+    image: ghcr.io/你的帳號/stock-trader:latest  # 改成你的 image 路徑
+    # build: .                                    # 或直接本地 build
+    container_name: stock_trader
+    restart: unless-stopped
+
+    # 環境變數從 .env 讀取（不寫進 image）
+    env_file:
+      - .env
+
+    volumes:
+      # 資料持久化（DB、log、CSV）
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./certs:/app/certs       # Sinopac.pfx 放這裡
+
+    # 時區
+    environment:
+      - TZ=Asia/Taipei
+
+    # 預設指令（可覆蓋）
+    command: ["python", "run_daily.py", "--schedule", "--sim"]
+
+    # 健康檢查
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import config; issues=[w for w in config.validate() if w.startswith('❌')]; exit(1 if issues else 0)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+    # log 設定
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "7"            # 保留 7 天 log
